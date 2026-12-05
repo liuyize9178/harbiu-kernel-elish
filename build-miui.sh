@@ -101,7 +101,7 @@ clang --version
 KSU_ZIP_STR=NoKernelSU
 if [ "$2" == "ksu" ]; then
     KSU_ENABLE=1
-    KSU_ZIP_STR=SukiSU_Nova
+    KSU_ZIP_STR=ReSukiSU-SuSFS
 else
     KSU_ENABLE=0
 fi
@@ -111,25 +111,7 @@ echo "TARGET_DEVICE: $TARGET_DEVICE"
 
 if [ $KSU_ENABLE -eq 1 ]; then
     echo "KSU is enabled"
-    echo "SukiSU-Nova is enabled (inline wiring)"
-    if [ ! -d "KernelSU" ]; then
-        git clone https://github.com/SukiSU-Nova/SukiSU-Nova.git -b builtin --depth=1 KernelSU
-    fi
-    if [ ! -d KernelSU/kernel ]; then
-        echo "[nova][FATAL] KernelSU/kernel missing after clone"; exit 1
-    fi
-    ln -sfn ../KernelSU/kernel drivers/kernelsu
-    sed -i 's|^#include <linux/static_call.h>|#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)\n#include <linux/static_call.h>\n#endif|' KernelSU/kernel/kernel_includes.h
-    grep -q 'obj-$(CONFIG_KSU) += kernelsu/' drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
-    grep -q 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig || sed -i '/endmenu/i\source "drivers/kernelsu/Kconfig"' drivers/Kconfig
-    grep -rl 'MODULE_IMPORT_NS(VFS_internal' KernelSU/kernel 2>/dev/null | while read -r f; do
-        sed -i '/MODULE_IMPORT_NS(VFS_internal/d' "$f"
-    done
-    for kb in KernelSU/kernel/Kbuild KernelSU/kernel/Makefile; do
-        if [ -f "$kb" ]; then
-            sed -i 's#$(CURL_BIN) -s "#$(CURL_BIN) -s --connect-timeout 5 --max-time 8 "#g; s#$(CURL_BIN) -s -D#$(CURL_BIN) -s --connect-timeout 5 --max-time 8 -D#g' "$kb"
-        fi
-    done
+    curl -LSs "https://raw.githubusercontent.com/ReSukiSU/ReSukiSU/main/kernel/setup.sh" | bash
 else
     echo "KSU is disabled"
 fi
@@ -144,7 +126,7 @@ echo "Cleaning..."
 rm -rf out/
 rm -rf anykernel/
 
-echo "Clone AnyKernel3 for packing kernel (repo: https://github.com/liuyize9178/AnyKernel3-elish)"
+echo "Clone AnyKernel3 for packing kernel (repo: https://github.com/AstideLabs/AnyKernel3)"
 git clone https://github.com/liuyize9178/AnyKernel3-elish -b main --single-branch --depth=1 anykernel
 
 # ------------- Building for MIUI -------------
@@ -216,12 +198,8 @@ make $MAKE_ARGS ${TARGET_DEVICE}_defconfig
 if [ $KSU_ENABLE -eq 1 ]; then
     scripts/config --file out/.config \
     -e KSU \
-    -e KPROBES \
-    -e EXT4_FS \
-    -e KSU_MANUAL_SU \
-    -e KALLSYMS \
-    -e KALLSYMS_ALL \
     -e THREAD_INFO_IN_TASK \
+    -e KSU_MULTI_MANAGER_SUPPORT \
     -e KPM
 else
     scripts/config --file out/.config -d KSU
@@ -278,8 +256,16 @@ mv .dts.bak ${dts_source}
 rm -rf anykernel/kernels/
 mkdir -p anykernel/kernels/miui/
 
-# Nova: KPM is built into the kernel; the external Image patch must be skipped.
-echo "[nova] skip external KPM Image patch (built-in KPM)"
+# Patch for SukiSU KPM support. 
+if [ $KSU_ENABLE -eq 1 ]; then
+    cd out/arch/arm64/boot/
+    wget https://github.com/SukiSU-Ultra/SukiSU_KernelPatch_patch/releases/download/0.13.0/patch_linux
+    chmod +x patch_linux
+    ./patch_linux
+    rm Image
+    mv oImage Image
+    cd -
+fi
 
 cp out/arch/arm64/boot/Image anykernel/kernels/miui/
 cp out/arch/arm64/boot/dtb anykernel/kernels/miui/
