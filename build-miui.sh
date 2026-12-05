@@ -121,8 +121,14 @@ if [ $KSU_ENABLE -eq 1 ]; then
     ln -sfn ../KernelSU/kernel drivers/kernelsu
     grep -q 'obj-$(CONFIG_KSU) += kernelsu/' drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
     grep -q 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig || sed -i '/endmenu/i\source "drivers/kernelsu/Kconfig"' drivers/Kconfig
-    sed -i '/MODULE_IMPORT_NS(VFS_internal/d' KernelSU/kernel/core/init.c
-    sed -i 's#$(CURL_BIN) -s "#$(CURL_BIN) -s --connect-timeout 5 --max-time 8 "#g; s#$(CURL_BIN) -s -D#$(CURL_BIN) -s --connect-timeout 5 --max-time 8 -D#g' KernelSU/kernel/Kbuild
+    grep -rl 'MODULE_IMPORT_NS(VFS_internal' KernelSU/kernel 2>/dev/null | while read -r f; do
+        sed -i '/MODULE_IMPORT_NS(VFS_internal/d' "$f"
+    done
+    for kb in KernelSU/kernel/Kbuild KernelSU/kernel/Makefile; do
+        if [ -f "$kb" ]; then
+            sed -i 's#$(CURL_BIN) -s "#$(CURL_BIN) -s --connect-timeout 5 --max-time 8 "#g; s#$(CURL_BIN) -s -D#$(CURL_BIN) -s --connect-timeout 5 --max-time 8 -D#g' "$kb"
+        fi
+    done
 else
     echo "KSU is disabled"
 fi
