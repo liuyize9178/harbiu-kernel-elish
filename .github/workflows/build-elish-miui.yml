@@ -26,7 +26,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential git curl wget bison flex zip bc cpio libssl-dev python-is-python3
+          sudo apt-get install -y build-essential git curl wget bison flex zip bc cpio libssl-dev python-is-python3 libxml2 libzstd1 libedit2 libtinfo6 ncurses-dev libelf-dev
 
       - name: Setup Toolchain (ZyC-Clang 16)
         run: |
@@ -34,6 +34,14 @@ jobs:
           cd $HOME/zyc-clang
           wget -q https://github.com/ZyCromerZ/Clang/releases/download/16.0.6-20260510-release/Clang-16.0.6-20260510.tar.gz
           tar -zxvf Clang-16.0.6-20260510.tar.gz
+
+      - name: Toolchain sanity check
+        run: |
+          export PATH=$HOME/zyc-clang/bin:$PATH
+          for b in clang ld.lld llvm-ar; do
+            echo "== $b =="; ldd $(command -v $b) 2>/dev/null | grep -i "not found" || echo "  所有依赖库齐全"
+          done
+          clang --version | head -1
 
       - name: Build Kernel (elish / MIUI / SukiSU Nova)
         run: |
