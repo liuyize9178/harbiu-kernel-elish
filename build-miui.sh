@@ -119,6 +119,7 @@ if [ $KSU_ENABLE -eq 1 ]; then
         echo "[nova][FATAL] KernelSU/kernel missing after clone"; exit 1
     fi
     ln -sfn ../KernelSU/kernel drivers/kernelsu
+    sed -i 's|^#include <linux/static_call.h>|#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)\n#include <linux/static_call.h>\n#endif|' KernelSU/kernel/kernel_includes.h
     grep -q 'obj-$(CONFIG_KSU) += kernelsu/' drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
     grep -q 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig || sed -i '/endmenu/i\source "drivers/kernelsu/Kconfig"' drivers/Kconfig
     grep -rl 'MODULE_IMPORT_NS(VFS_internal' KernelSU/kernel 2>/dev/null | while read -r f; do
