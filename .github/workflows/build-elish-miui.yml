@@ -9,7 +9,7 @@ on:
 jobs:
   build:
     name: elish / build-miui.sh / Nova-KSU
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout Source
         uses: actions/checkout@v4
@@ -26,7 +26,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential git curl wget bison flex zip bc cpio libssl-dev python-is-python3 libxml2 libzstd1 libedit2 libtinfo6 ncurses-dev libelf-dev
+          for p in build-essential git curl wget bison flex zip bc cpio libssl-dev python-is-python3 libxml2 libxml2-dev libzstd1 libedit2 libtinfo6 ncurses-dev libelf-dev; do sudo apt-get install -y $p || echo "skip $p"; done
 
       - name: Setup Toolchain (ZyC-Clang 16)
         run: |
