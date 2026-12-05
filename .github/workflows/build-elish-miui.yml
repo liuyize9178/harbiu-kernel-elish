@@ -1,0 +1,51 @@
+name: Build elish MIUI Nova (push-triggered)
+
+on:
+  push:
+    branches:
+      - android17
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: elish / build-miui.sh / Nova-KSU
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Cleanup Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf "/usr/local/share/boost"
+          sudo rm -rf "$AGENT_TOOLSDIRECTORY"
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git curl wget bison flex zip bc cpio libssl-dev python-is-python3
+
+      - name: Setup Toolchain (ZyC-Clang 16)
+        run: |
+          mkdir -p $HOME/zyc-clang
+          cd $HOME/zyc-clang
+          wget -q https://github.com/ZyCromerZ/Clang/releases/download/16.0.6-20260510-release/Clang-16.0.6-20260510.tar.gz
+          tar -zxvf Clang-16.0.6-20260510.tar.gz
+
+      - name: Build Kernel (elish / MIUI / SukiSU Nova)
+        run: |
+          chmod +x build.sh build-miui.sh
+          bash build-miui.sh elish ksu
+
+      - name: Show outputs
+        run: ls -l ./*.zip || true
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kernel-elish-miui-Nova
+          path: ./*.zip
+          if-no-files-found: error
