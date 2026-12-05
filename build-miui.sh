@@ -113,7 +113,7 @@ if [ $KSU_ENABLE -eq 1 ]; then
     echo "KSU is enabled"
     echo "SukiSU-Nova is enabled (inline wiring)"
     if [ ! -d "KernelSU" ]; then
-        git clone https://github.com/SukiSU-Nova/SukiSU-Nova.git -b main --depth=1 KernelSU
+        git clone https://github.com/SukiSU-Nova/SukiSU-Nova.git -b builtin --depth=1 KernelSU
     fi
     if [ ! -d KernelSU/kernel ]; then
         echo "[nova][FATAL] KernelSU/kernel missing after clone"; exit 1
