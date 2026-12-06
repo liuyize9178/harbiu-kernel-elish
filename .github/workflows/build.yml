@@ -49,7 +49,7 @@ jobs:
           export PATH="$HOME/zyc-clang/bin:$PATH"
           export LOCALVERSION=
           export KBUILD_BUILD_USER=harbiu KBUILD_BUILD_HOST=elish
-          bash build.sh elish ksu 2>&1 | tee build.log
+          bash build.sh elish 2>&1 | tee build.log
         timeout-minutes: 90
 
       - name: Upload artifacts
